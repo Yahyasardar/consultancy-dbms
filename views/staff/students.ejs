@@ -1,0 +1,31 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <div><h1>Students</h1><div class="muted"><%= students.length %> profiles</div></div>
+  <div class="row">
+    <form class="row" method="get" action="/students">
+      <input name="q" value="<%= q %>" placeholder="Search name, email or phone">
+      <button class="btn">Search</button>
+    </form>
+    <% if (user.role !== 'Processing Officer') { %><a class="btn primary" href="/students/new">+ New student</a><% } %>
+  </div>
+</div>
+<div class="card">
+  <% if (!students.length) { %><div class="empty">No students found.</div><% } else { %>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Name</th><th>Contact</th><th>Qualification</th><th>English test</th><th class="num">Applications</th><th>Registered</th></tr></thead>
+    <tbody>
+    <% students.forEach((s) => { %>
+      <tr>
+        <td><a href="/students/<%= s.student_id %>"><%= s.first_name %> <%= s.last_name %></a></td>
+        <td><%= s.email %><br><small><%= s.phone_number %></small></td>
+        <td><%= s.highest_qualification %><br><small><%= s.previous_institution || '' %><%= s.aggregate_score ? ` · ${s.aggregate_score}%` : '' %></small></td>
+        <td><%= s.english_test_type ? `${s.english_test_type} ${s.english_test_score}` : '—' %></td>
+        <td class="num"><%= s.applications %><% if (s.active) { %> <small>(<%= s.active %> active)</small><% } %></td>
+        <td><%= fmtDate(s.registration_date) %></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

@@ -1,0 +1,30 @@
+<%- include('partials/head') %>
+<div class="login-wrap">
+  <div class="login-card">
+    <div class="brand big"><span class="logo">P</span> Pathway <small>Consultancy</small></div>
+    <p class="muted">Study abroad admissions, from first meeting to enrolment.</p>
+    <% if (error) { %><div class="flash error"><%= error %></div><% } %>
+    <form method="post" action="/login" class="stack">
+      <div class="segmented">
+        <label><input type="radio" name="kind" value="staff" <%= kind !== 'student' ? 'checked' : '' %>><span>Staff</span></label>
+        <label><input type="radio" name="kind" value="student" <%= kind === 'student' ? 'checked' : '' %>><span>Student</span></label>
+      </div>
+      <label>Email<input type="email" name="email" value="<%= email %>" required autofocus></label>
+      <label>Password<input type="password" name="password" required></label>
+      <button class="btn primary">Sign in</button>
+    </form>
+    <details class="demo">
+      <summary>Demo accounts (password: password123)</summary>
+      <table>
+        <tr><td>Admin</td><td>admin@consultancy.test</td></tr>
+        <tr><td>Counselor</td><td>bilal@consultancy.test</td></tr>
+        <tr><td>Counselor</td><td>hira@consultancy.test</td></tr>
+        <tr><td>Processing officer</td><td>usman@consultancy.test</td></tr>
+        <tr><td>Processing officer</td><td>zainab@consultancy.test</td></tr>
+        <tr><td>Student</td><td>hamza.sheikh@mail.test</td></tr>
+        <tr><td>Student</td><td>danish.m@mail.test</td></tr>
+      </table>
+    </details>
+  </div>
+</div>
+<%- include('partials/foot') %>

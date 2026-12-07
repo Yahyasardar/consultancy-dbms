@@ -1,0 +1,37 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <div><h1>My documents</h1><div class="muted">Upload the documents your counselor asks for. A processing officer verifies each one.</div></div>
+</div>
+<div class="grid side">
+  <div class="card">
+    <% if (!docs.length) { %><div class="empty">No documents uploaded yet.</div><% } else { %>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Document</th><th>Issued</th><th>Expiry</th><th>Verification</th><th class="num">Used in</th></tr></thead>
+      <tbody>
+      <% docs.forEach((d) => { %>
+        <tr>
+          <td><a href="/files/<%= d.document_id %>" target="_blank"><%= d.document_type %></a><br><small>uploaded <%= fmtDate(d.uploaded_date) %></small></td>
+          <td><%= fmtDate(d.issue_date) %></td>
+          <td><% if (!d.expiry_date) { %><span class="muted">No expiry</span><% } else { %>
+            <%= fmtDate(d.expiry_date) %>
+            <% if (d.days_left < 0) { %><br><span class="badge red">Expired</span><% } else if (d.days_left <= 30) { %><br><span class="badge amber"><%= d.days_left %> days left</span><% } %>
+          <% } %></td>
+          <td><span class="badge <%= statusClass(d.verification_status) %>"><%= d.verification_status %></span></td>
+          <td class="num"><%= d.used_in %> app(s)</td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table></div>
+    <% } %>
+  </div>
+  <form class="card stack" method="post" action="/me/documents" enctype="multipart/form-data">
+    <h2>Upload a document</h2>
+    <label>Type<select name="document_type"><% DOCUMENT_TYPES.forEach((t) => { %><option><%= t %></option><% }) %></select></label>
+    <label>Issue date<input type="date" name="issue_date" max="<%= today() %>" required></label>
+    <label>Expiry date <small>(leave empty if it never expires)</small><input type="date" name="expiry_date"></label>
+    <label>File (PDF, JPG or PNG, max 5 MB)<input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" required></label>
+    <button class="btn primary">Upload</button>
+    <small class="muted">Bank statements are usually accepted for 28 days and IELTS results for 2 years.</small>
+  </form>
+</div>
+<%- include('../partials/foot') %>

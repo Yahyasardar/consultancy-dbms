@@ -1,0 +1,108 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <div>
+    <div class="muted"><a href="/students">Students</a> / #<%= s.student_id %></div>
+    <h1><%= s.first_name %> <%= s.last_name %></h1>
+    <div class="muted"><%= s.email %> · <%= s.phone_number %> · registered <%= fmtDate(s.registration_date) %></div>
+  </div>
+  <% if (user.role !== 'Processing Officer') { %><a class="btn" href="/students/<%= s.student_id %>/edit">Edit profile</a><% } %>
+</div>
+
+<div class="grid side">
+  <div>
+    <div class="card">
+      <div class="card-head"><h2>Applications</h2><small>One per intake (BR2)</small></div>
+      <% if (!apps.length) { %><div class="empty">No applications yet.</div><% } else { %>
+      <div class="table-wrap"><table>
+        <thead><tr><th>#</th><th>University / program</th><th>Intake</th><th>Status</th><th>Officer</th></tr></thead>
+        <tbody>
+        <% apps.forEach((a) => { %>
+          <tr>
+            <td><a href="/applications/<%= a.application_id %>">#<%= a.application_id %></a></td>
+            <td><%= a.university_name %><br><small><%= a.program_name %></small></td>
+            <td><%= a.intake_label %></td>
+            <td><span class="badge <%= statusClass(a.status) %>"><%= a.status %></span></td>
+            <td><%= a.processor_name || '—' %></td>
+          </tr>
+        <% }) %>
+        </tbody>
+      </table></div>
+      <% } %>
+
+      <% if (user.role !== 'Processing Officer') { %>
+      <form class="stack action-box" method="post" action="/applications">
+        <input type="hidden" name="student_id" value="<%= s.student_id %>">
+        <div class="form-grid">
+          <label>New application: open intake
+            <select name="intake_id" required>
+              <option value="">— choose program and intake —</option>
+              <% intakes.forEach((i) => { %>
+                <option value="<%= i.intake_id %>"><%= i.university %> · <%= i.program_name %> · <%= i.label %> (deadline <%= fmtDate(i.application_deadline) %>)</option>
+              <% }) %>
+            </select>
+          </label>
+          <% if (user.role === 'Admin') { %>
+          <label>Counselor
+            <select name="counselor_id" required>
+              <% counselors.forEach((c) => { %><option value="<%= c.staff_id %>"><%= c.name %></option><% }) %>
+            </select>
+          </label>
+          <% } %>
+        </div>
+        <div><button class="btn primary">Create draft application</button></div>
+      </form>
+      <% } %>
+    </div>
+
+    <div class="card" id="documents">
+      <div class="card-head"><h2>Documents</h2></div>
+      <% if (!docs.length) { %><div class="empty">No documents uploaded.</div><% } else { %>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Document</th><th>Issued</th><th>Expiry</th><th>Verification</th><th></th></tr></thead>
+        <tbody>
+        <% docs.forEach((d) => { %>
+          <tr>
+            <td><a href="/files/<%= d.document_id %>" target="_blank"><%= d.document_type %></a><br><small>uploaded <%= fmtDate(d.uploaded_date) %></small></td>
+            <td><%= fmtDate(d.issue_date) %></td>
+            <td><% if (!d.expiry_date) { %><span class="muted">No expiry</span><% } else { %>
+              <%= fmtDate(d.expiry_date) %>
+              <% if (d.days_left < 0) { %><br><span class="badge red">Expired</span><% } else if (d.days_left <= 30) { %><br><span class="badge amber"><%= d.days_left %> days left</span><% } %>
+            <% } %></td>
+            <td><span class="badge <%= statusClass(d.verification_status) %>"><%= d.verification_status %></span>
+              <% if (d.verifier_name) { %><br><small><%= d.verifier_name %></small><% } %></td>
+            <td class="num">
+              <% if (user.role !== 'Counselor' && d.verification_status === 'Pending') { %>
+                <form class="inline" method="post" action="/documents/<%= d.document_id %>/verify">
+                  <button class="btn small ok" name="decision" value="Verified">Verify</button>
+                  <button class="btn small danger" name="decision" value="Rejected">Reject</button>
+                </form>
+              <% } %>
+            </td>
+          </tr>
+        <% }) %>
+        </tbody>
+      </table></div>
+      <% } %>
+      <form class="stack action-box" method="post" action="/students/<%= s.student_id %>/documents" enctype="multipart/form-data">
+        <div class="form-grid">
+          <label>Type<select name="document_type"><% DOCUMENT_TYPES.forEach((t) => { %><option><%= t %></option><% }) %></select></label>
+          <label>Issue date<input type="date" name="issue_date" max="<%= today() %>" required></label>
+          <label>Expiry date<input type="date" name="expiry_date"></label>
+          <label>File (PDF/JPG/PNG)<input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" required></label>
+        </div>
+        <div><button class="btn">Upload on student's behalf</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Profile</h2>
+    <dl class="kv">
+      <dt>Qualification</dt><dd><%= s.highest_qualification %></dd>
+      <dt>Institution</dt><dd><%= s.previous_institution || '—' %></dd>
+      <dt>Aggregate</dt><dd><%= s.aggregate_score != null ? s.aggregate_score + '%' : '—' %></dd>
+      <dt>English test</dt><dd><%= s.english_test_type ? `${s.english_test_type} ${s.english_test_score}` : '—' %></dd>
+    </dl>
+  </div>
+</div>
+<%- include('../partials/foot') %>

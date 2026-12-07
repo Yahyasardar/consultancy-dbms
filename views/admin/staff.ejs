@@ -1,0 +1,40 @@
+<%- include('../partials/head') %>
+<div class="page-head"><div><h1>Staff</h1><div class="muted">Counselors, processing officers and administrators</div></div></div>
+<div class="grid side">
+  <div class="card">
+    <div class="table-wrap"><table>
+      <thead><tr><th>Name</th><th>Email</th><th>Role</th><th class="num">Created apps</th><th class="num">Active processing</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      <% staff.forEach((s) => { %>
+        <tr>
+          <td><%= s.first_name %> <%= s.last_name %></td>
+          <td><%= s.email %></td>
+          <td><%= s.role %></td>
+          <td class="num"><%= s.role === 'Counselor' ? s.as_counselor : '—' %></td>
+          <td class="num"><%= s.role === 'Processing Officer' ? s.active_processing : '—' %></td>
+          <td><span class="badge <%= s.is_active ? 'green' : 'grey' %>"><%= s.is_active ? 'Active' : 'Inactive' %></span></td>
+          <td class="num">
+            <% if (s.staff_id !== user.id) { %>
+            <form class="inline" method="post" action="/admin/staff/<%= s.staff_id %>/toggle">
+              <button class="btn small <%= s.is_active ? 'danger' : 'ok' %>"><%= s.is_active ? 'Deactivate' : 'Activate' %></button>
+            </form>
+            <% } %>
+          </td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table></div>
+  </div>
+  <form class="card stack" method="post" action="/admin/staff">
+    <h2>Add staff member</h2>
+    <div class="form-grid">
+      <label>First name<input name="first_name" required></label>
+      <label>Last name<input name="last_name" required></label>
+    </div>
+    <label>Email<input type="email" name="email" required></label>
+    <label>Role<select name="role"><option>Counselor</option><option>Processing Officer</option><option>Admin</option></select></label>
+    <label>Initial password<input name="password" value="welcome123" minlength="6"></label>
+    <button class="btn primary">Add staff member</button>
+  </form>
+</div>
+<%- include('../partials/foot') %>

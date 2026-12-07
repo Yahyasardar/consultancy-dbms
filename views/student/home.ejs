@@ -1,0 +1,69 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <div>
+    <h1>Hi <%= profile.first_name %></h1>
+    <div class="muted">You have <%= apps.length %> application<%= apps.length === 1 ? '' : 's' %>. Your counselor and processing officer update them as they progress.</div>
+  </div>
+  <a class="btn primary" href="/me/documents">Upload documents</a>
+</div>
+
+<% if (alerts.length) { %>
+<div class="card" style="border-color:#f3d28a;background:#fffbf0">
+  <h2>Documents that need attention</h2>
+  <ul style="margin:0;padding-left:18px">
+    <% alerts.forEach((d) => { %>
+      <li><b><%= d.document_type %></b>
+        <%= d.days_left < 0 ? `expired ${-d.days_left} days ago` : `expires in ${d.days_left} days` %>
+        (<%= fmtDate(d.expiry_date) %>). Please upload a new one.</li>
+    <% }) %>
+  </ul>
+</div>
+<% } %>
+
+<% if (!apps.length) { %>
+  <div class="card"><div class="empty">No applications yet. Your counselor will create them with you.</div></div>
+<% } %>
+
+<% apps.forEach((a) => { %>
+<div class="card">
+  <div class="card-head">
+    <div>
+      <h2 style="margin:0"><%= a.university_name %></h2>
+      <small><%= a.program_name %> · <%= a.intake_label %> · <%= a.country %></small>
+    </div>
+    <span class="badge <%= statusClass(a.status) %>"><%= a.status %></span>
+  </div>
+  <%- include('../partials/pipeline', { status: a.status, history: a.history }) %>
+
+  <div class="grid two" style="margin-top:12px">
+    <div>
+      <h3>Progress</h3>
+      <ul class="timeline">
+        <% a.history.forEach((h) => { %>
+          <li><span class="badge <%= statusClass(h.new_status) %>"><%= h.new_status %></span>
+            <div class="when"><%= fmtDate(h.changed_at) %> · <%= h.changed_by_name %></div>
+            <% if (h.remarks) { %><div class="remark">“<%= h.remarks %>”</div><% } %></li>
+        <% }) %>
+      </ul>
+    </div>
+    <div>
+      <h3>Offer conditions</h3>
+      <% if (!a.conditions.length) { %><div class="empty">None.</div><% } else { %>
+        <table><tbody>
+        <% a.conditions.forEach((c) => { %>
+          <tr><td><%= c.condition_description %><br><small>due <%= fmtDate(c.deadline_date) %></small></td>
+              <td><span class="badge <%= statusClass(c.resolution_status) %>"><%= c.resolution_status %></span></td></tr>
+        <% }) %>
+        </tbody></table>
+      <% } %>
+      <h3>Your team</h3>
+      <dl class="kv">
+        <dt>Counselor</dt><dd><%= a.counselor_name %></dd>
+        <dt>Processing officer</dt><dd><%= a.processor_name || 'Not assigned yet' %></dd>
+        <dt>Deadline</dt><dd><%= fmtDate(a.application_deadline) %></dd>
+      </dl>
+    </div>
+  </div>
+</div>
+<% }) %>
+<%- include('../partials/foot') %>

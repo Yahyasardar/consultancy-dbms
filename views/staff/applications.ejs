@@ -1,0 +1,46 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <div>
+    <h1>Applications</h1>
+    <div class="muted"><%= apps.length %> shown<%= filter ? ` · ${filter}` : '' %><%= all ? ' · whole consultancy' : '' %></div>
+  </div>
+  <form class="row" method="get" action="/applications">
+    <select name="status">
+      <option value="">All statuses</option>
+      <% STATUSES.forEach((s) => { %><option <%= s === filter ? 'selected' : '' %>><%= s %></option><% }) %>
+    </select>
+    <% if (user.role !== 'Admin') { %>
+      <label class="check"><input type="checkbox" name="all" value="1" <%= all ? 'checked' : '' %>> Everyone's</label>
+    <% } %>
+    <button class="btn">Filter</button>
+  </form>
+</div>
+
+<div class="card">
+  <% if (!apps.length) { %><div class="empty">No applications match.</div><% } else { %>
+  <div class="table-wrap"><table>
+    <thead><tr>
+      <th>#</th><th>Student</th><th>University / program</th><th>Intake</th><th>Status</th>
+      <th>Counselor</th><th>Processing officer</th><th>Last change</th>
+    </tr></thead>
+    <tbody>
+    <% apps.forEach((a) => { %>
+      <tr>
+        <td><a href="/applications/<%= a.application_id %>">#<%= a.application_id %></a></td>
+        <td><a href="/students/<%= a.student_id %>"><%= a.student_name %></a></td>
+        <td><%= a.university_name %><br><small><%= a.program_name %></small></td>
+        <td><%= a.intake_label %><br><small>deadline <%= fmtDate(a.application_deadline) %></small></td>
+        <td>
+          <span class="badge <%= statusClass(a.status) %>"><%= a.status %></span>
+          <% if (a.pending_conditions > 0) { %><br><small><%= a.pending_conditions %> condition(s) pending</small><% } %>
+        </td>
+        <td><%= a.counselor_name %></td>
+        <td><%= a.processor_name || '—' %></td>
+        <td><small><%= fmtDateTime(a.last_status_change) %></small></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

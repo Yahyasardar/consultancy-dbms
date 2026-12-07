@@ -1,0 +1,13 @@
+<%
+  const steps = ['Draft', 'Document Verification', 'Submitted', 'Conditional Offer', 'Unconditional Offer', 'Visa Filed', 'Enrolled'];
+  const reached = history.map((h) => h.new_status);
+  const ended = !steps.includes(status);
+%>
+<div class="pipeline <%= ended ? 'ended' : '' %>">
+  <% steps.forEach((s) => {
+       const cls = s === status ? 'current' : (reached.includes(s) ? 'done' : '');
+  %>
+    <div class="<%= cls %>"><%= s %></div>
+  <% }) %>
+  <% if (ended) { %><div class="current"><%= status %></div><% } %>
+</div>

@@ -1,0 +1,232 @@
+<%- include('../partials/head') %>
+<%
+  const role = user.role;
+  const isOfficer = role === 'Processing Officer' || role === 'Admin';
+  const canHandoff = app.status === 'Draft' && (role === 'Admin' || (role === 'Counselor' && app.counselor_id === user.id));
+  const canMove = app.status !== 'Draft' && (role === 'Admin' || (role === 'Processing Officer' && app.processor_id === user.id));
+  const open = app.status_rank >= 1 && app.status_rank <= 6;
+  const moneyStage = ['Unconditional Offer', 'Visa Filed', 'Enrolled'].includes(app.status);
+  const negative = ['Rejected', 'Offer Declined', 'Visa Refused', 'Withdrawn'];
+%>
+<div class="page-head">
+  <div>
+    <div class="muted"><a href="/applications">Applications</a> / #<%= app.application_id %></div>
+    <h1><a href="/students/<%= app.student_id %>"><%= app.student_name %></a> → <%= app.university_name %></h1>
+    <div class="muted"><%= app.program_name %> (<%= app.degree_level %>) · <%= app.intake_label %> · <%= app.country %></div>
+  </div>
+  <span class="badge <%= statusClass(app.status) %>" style="font-size:14px;padding:5px 14px"><%= app.status %></span>
+</div>
+
+<%- include('../partials/pipeline', { status: app.status, history }) %>
+
+<div class="grid side" style="margin-top:16px">
+  <div>
+    <!-- ================= documents ================= -->
+    <div class="card">
+      <div class="card-head"><h2>Attached documents</h2><small>Required documents must be verified and valid to submit (BR5)</small></div>
+      <% if (!documents.length) { %><div class="empty">No documents attached yet.</div><% } else { %>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Document</th><th>Issued</th><th>Expiry</th><th>Verification</th><th></th></tr></thead>
+        <tbody>
+        <% documents.forEach((d) => { %>
+          <tr>
+            <td>
+              <a href="/files/<%= d.document_id %>" target="_blank"><%= d.document_type %></a>
+              <br><small><%= d.is_required ? 'Required' : 'Optional' %> · attached <%= fmtDate(d.attached_date) %></small>
+            </td>
+            <td><%= fmtDate(d.issue_date) %></td>
+            <td>
+              <% if (!d.expiry_date) { %><span class="muted">No expiry</span>
+              <% } else { %>
+                <%= fmtDate(d.expiry_date) %><br>
+                <% if (d.days_left < 0) { %><span class="badge red">Expired</span>
+                <% } else if (d.days_left <= 30) { %><span class="badge amber"><%= d.days_left %> days left</span><% } %>
+              <% } %>
+            </td>
+            <td>
+              <span class="badge <%= statusClass(d.verification_status) %>"><%= d.verification_status %></span>
+              <% if (d.verifier_name) { %><br><small><%= d.verifier_name %>, <%= fmtDate(d.verified_date) %></small><% } %>
+            </td>
+            <td class="num">
+              <div class="row" style="justify-content:flex-end">
+              <% if (isOfficer && d.verification_status === 'Pending') { %>
+                <form class="inline" method="post" action="/documents/<%= d.document_id %>/verify">
+                  <button class="btn small ok" name="decision" value="Verified">Verify</button>
+                  <button class="btn small danger" name="decision" value="Rejected">Reject</button>
+                </form>
+              <% } %>
+              <% if (open) { %>
+                <form class="inline" method="post" action="/applications/<%= app.application_id %>/documents/<%= d.document_id %>/remove">
+                  <button class="btn small ghost" title="Detach">✕</button>
+                </form>
+              <% } %>
+              </div>
+            </td>
+          </tr>
+        <% }) %>
+        </tbody>
+      </table></div>
+      <% } %>
+      <% if (open && available.length) { %>
+        <form class="row action-box" method="post" action="/applications/<%= app.application_id %>/documents">
+          <select name="document_id" required>
+            <% available.forEach((d) => { %>
+              <option value="<%= d.document_id %>"><%= d.document_type %> (<%= d.verification_status %><%= d.expiry_date ? ', exp. ' + fmtDate(d.expiry_date) : '' %>)</option>
+            <% }) %>
+          </select>
+          <label class="check"><input type="checkbox" name="is_required" checked> Required</label>
+          <button class="btn">Attach document</button>
+          <span class="spacer"></span>
+          <a class="muted" href="/students/<%= app.student_id %>#documents">Upload a new one</a>
+        </form>
+      <% } %>
+    </div>
+
+    <!-- ================= offer conditions ================= -->
+    <div class="card">
+      <div class="card-head"><h2>Offer conditions</h2><small>All must be met or waived before an Unconditional Offer (BR6)</small></div>
+      <% if (!conditions.length) { %><div class="empty">No conditions<%= app.status === 'Conditional Offer' ? ' yet' : '' %>.</div><% } else { %>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Condition</th><th>Deadline</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        <% conditions.forEach((c) => { %>
+          <tr>
+            <td><%= c.condition_description %></td>
+            <td><%= fmtDate(c.deadline_date) %></td>
+            <td><span class="badge <%= statusClass(c.resolution_status) %>"><%= c.resolution_status %></span>
+              <% if (c.resolved_date) { %><br><small><%= fmtDate(c.resolved_date) %></small><% } %></td>
+            <td class="num">
+              <% if (isOfficer && app.status === 'Conditional Offer' && c.resolution_status === 'Pending') { %>
+              <form class="inline" method="post" action="/conditions/<%= c.condition_id %>">
+                <button class="btn small ok" name="resolution_status" value="Met">Met</button>
+                <button class="btn small" name="resolution_status" value="Waived">Waive</button>
+                <button class="btn small danger" name="resolution_status" value="Not Met">Not met</button>
+              </form>
+              <% } %>
+            </td>
+          </tr>
+        <% }) %>
+        </tbody>
+      </table></div>
+      <% } %>
+      <% if (isOfficer && app.status === 'Conditional Offer') { %>
+        <form class="row action-box" method="post" action="/applications/<%= app.application_id %>/conditions">
+          <input name="description" placeholder="e.g. Submit final transcript" required style="flex:1;min-width:220px">
+          <input type="date" name="deadline" required>
+          <button class="btn">Add condition</button>
+        </form>
+      <% } %>
+    </div>
+
+    <!-- ================= history ================= -->
+    <div class="card">
+      <div class="card-head"><h2>Status history</h2><small>Logged automatically for every change (BR8)</small></div>
+      <ul class="timeline">
+        <% history.forEach((h) => { %>
+          <li>
+            <% if (h.old_status) { %><span class="badge <%= statusClass(h.old_status) %>"><%= h.old_status %></span> → <% } %>
+            <span class="badge <%= statusClass(h.new_status) %>"><%= h.new_status %></span>
+            <div class="when"><%= fmtDateTime(h.changed_at) %> · <%= h.by_name %> (<%= h.by_role %>)</div>
+            <% if (h.remarks) { %><div class="remark">“<%= h.remarks %>”</div><% } %>
+          </li>
+        <% }) %>
+      </ul>
+    </div>
+  </div>
+
+  <div>
+    <!-- ================= actions ================= -->
+    <div class="card">
+      <h2>Next step</h2>
+      <% if (canHandoff) { %>
+        <form class="stack" method="post" action="/applications/<%= app.application_id %>/handoff">
+          <p class="muted" style="margin:0">Hand this draft to a processing officer to start document verification (BR4).</p>
+          <label>Processing officer
+            <select name="processor_id">
+              <option value="">— choose —</option>
+              <% officers.forEach((o) => { %><option value="<%= o.staff_id %>"><%= o.name %></option><% }) %>
+            </select>
+          </label>
+          <label>Note (optional)<input name="remarks" placeholder="e.g. Student prefers September start"></label>
+          <button class="btn primary">Hand over to processing</button>
+        </form>
+        <form class="action-box" method="post" action="/applications/<%= app.application_id %>/status">
+          <input type="hidden" name="remarks" value="Withdrawn before handoff">
+          <button class="btn danger small" name="status" value="Withdrawn">Withdraw draft</button>
+        </form>
+      <% } else if (canMove && next.length) { %>
+        <form class="stack" method="post" action="/applications/<%= app.application_id %>/status">
+          <label>Note for the history (optional)<textarea name="remarks" rows="2" placeholder="e.g. Offer letter received by email"></textarea></label>
+          <div class="row">
+            <% next.forEach((s) => { %>
+              <button class="btn <%= negative.includes(s) ? 'danger' : 'primary' %>" name="status" value="<%= s %>"><%= s %></button>
+            <% }) %>
+          </div>
+        </form>
+      <% } else if (!next.length) { %>
+        <p class="muted">This application is closed (<%= app.status %>).</p>
+      <% } else if (app.status === 'Draft') { %>
+        <p class="muted">Waiting for <%= app.counselor_name %> to hand this draft over.</p>
+      <% } else { %>
+        <p class="muted">Only the assigned processing officer (<%= app.processor_name %>) or an administrator can move this application.</p>
+      <% } %>
+    </div>
+
+    <div class="card">
+      <h2>Details</h2>
+      <dl class="kv">
+        <dt>Counselor</dt><dd><%= app.counselor_name %></dd>
+        <dt>Processing officer</dt><dd><%= app.processor_name || '— not assigned —' %></dd>
+        <dt>Created</dt><dd><%= fmtDateTime(app.created_date) %></dd>
+        <dt>Intake deadline</dt><dd><%= fmtDate(app.application_deadline) %></dd>
+        <dt>Submitted</dt><dd><%= fmtDate(app.submission_date) %></dd>
+        <dt>Tuition</dt><dd><%= fmtMoney(app.tuition_fee) %></dd>
+        <dt>Deposit</dt><dd><%= app.deposit_paid_amount ? `${fmtMoney(app.deposit_paid_amount)} on ${fmtDate(app.deposit_paid_date)}` : '—' %></dd>
+        <dt>Commission</dt><dd><span class="badge <%= statusClass(app.commission_status) %>"><%= app.commission_status %></span></dd>
+      </dl>
+    </div>
+
+    <% if (role === 'Admin') { %>
+    <div class="card">
+      <h2>Finance (BR7)</h2>
+      <% if (moneyStage) { %>
+        <form class="stack" method="post" action="/applications/<%= app.application_id %>/deposit">
+          <div class="form-grid">
+            <label>Deposit (USD)<input type="number" name="amount" min="1" step="0.01" value="<%= app.deposit_paid_amount || '' %>" required></label>
+            <label>Paid on<input type="date" name="date" value="<%= app.deposit_paid_date || today() %>" required></label>
+          </div>
+          <button class="btn">Save deposit</button>
+        </form>
+      <% } else { %>
+        <p class="muted">Deposits can be recorded from Unconditional Offer onward.</p>
+      <% } %>
+      <% if (app.status === 'Enrolled') { %>
+        <form class="row action-box" method="post" action="/applications/<%= app.application_id %>/commission">
+          <select name="commission_status">
+            <% ['Not Due', 'Pending', 'Received'].forEach((c) => { %><option <%= c === app.commission_status ? 'selected' : '' %>><%= c %></option><% }) %>
+          </select>
+          <button class="btn">Update commission</button>
+        </form>
+      <% } %>
+    </div>
+
+    <div class="card">
+      <h2>Reassign staff</h2>
+      <form class="stack" method="post" action="/applications/<%= app.application_id %>/reassign">
+        <label>Counselor
+          <select name="counselor_id"><option value="">— keep —</option>
+            <% counselors.forEach((c) => { %><option value="<%= c.staff_id %>"><%= c.name %></option><% }) %>
+          </select></label>
+        <% if (app.status !== 'Draft') { %>
+        <label>Processing officer
+          <select name="processor_id"><option value="">— keep —</option>
+            <% officers.forEach((o) => { %><option value="<%= o.staff_id %>"><%= o.name %></option><% }) %>
+          </select></label>
+        <% } %>
+        <button class="btn">Reassign</button>
+      </form>
+    </div>
+    <% } %>
+  </div>
+</div>
+<%- include('../partials/foot') %>

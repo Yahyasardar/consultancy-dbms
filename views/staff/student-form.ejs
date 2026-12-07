@@ -1,0 +1,42 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <div>
+    <div class="muted"><a href="/students">Students</a> / <%= isNew ? 'New' : `${s.first_name} ${s.last_name}` %></div>
+    <h1><%= isNew ? 'New student profile' : 'Edit student profile' %></h1>
+    <div class="muted">Name, contact details and highest qualification are required before any application (BR1).</div>
+  </div>
+</div>
+<form class="card stack" method="post" action="<%= isNew ? '/students' : `/students/${s.student_id}` %>" style="max-width:860px">
+  <h3>Personal details</h3>
+  <div class="form-grid">
+    <label>First name *<input name="first_name" value="<%= s.first_name || '' %>" required maxlength="50"></label>
+    <label>Last name *<input name="last_name" value="<%= s.last_name || '' %>" required maxlength="50"></label>
+    <label>Email *<input type="email" name="email" value="<%= s.email || '' %>" required maxlength="120"></label>
+    <label>Phone *<input name="phone_number" value="<%= s.phone_number || '' %>" required maxlength="20" placeholder="+92 300 1234567"></label>
+  </div>
+  <h3>Academic background</h3>
+  <div class="form-grid">
+    <label>Highest qualification *<input name="highest_qualification" value="<%= s.highest_qualification || '' %>" required maxlength="60" placeholder="e.g. BS Computer Science"></label>
+    <label>Previous institution<input name="previous_institution" value="<%= s.previous_institution || '' %>" maxlength="120"></label>
+    <label>Aggregate score (%)<input type="number" name="aggregate_score" min="0" max="100" step="0.01" value="<%= s.aggregate_score ?? '' %>"></label>
+  </div>
+  <h3>English proficiency</h3>
+  <div class="form-grid">
+    <label>Test
+      <select name="english_test_type">
+        <option value="">None yet</option>
+        <% ['IELTS', 'TOEFL', 'PTE', 'Duolingo'].forEach((t) => { %><option <%= s.english_test_type === t ? 'selected' : '' %>><%= t %></option><% }) %>
+      </select>
+    </label>
+    <label>Score<input type="number" name="english_test_score" step="0.5" min="0" value="<%= s.english_test_score ?? '' %>"></label>
+  </div>
+  <% if (isNew) { %>
+  <h3>Student portal</h3>
+  <div class="form-grid">
+    <label>Initial password<input name="password" value="welcome123" minlength="6"></label>
+  </div>
+  <% } %>
+  <div class="row"><button class="btn primary"><%= isNew ? 'Create profile' : 'Save changes' %></button>
+    <a class="btn ghost" href="<%= isNew ? '/students' : `/students/${s.student_id}` %>">Cancel</a></div>
+</form>
+<%- include('../partials/foot') %>

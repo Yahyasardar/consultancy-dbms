@@ -1,0 +1,89 @@
+<%- include('../partials/head') %>
+<div class="page-head"><div><h1>Reports</h1><div class="muted">Conversion, processing times and finances</div></div></div>
+
+<div class="stats">
+  <div class="stat"><b><%= totals.applications %></b><span>Applications</span></div>
+  <div class="stat"><b><%= fmtMoney(totals.deposits) %></b><span>Deposits collected</span></div>
+  <div class="stat"><b><%= fmtMoney(totals.pending) %></b><span>Commission pending</span></div>
+  <div class="stat"><b><%= fmtMoney(totals.received) %></b><span>Commission received</span></div>
+</div>
+
+<div class="grid two">
+  <div class="card">
+    <h2>Pipeline</h2>
+    <% const maxN = Math.max(1, ...pipeline.map((p) => p.n)); %>
+    <table><tbody>
+      <% pipeline.forEach((p) => { %>
+        <tr><td><span class="badge <%= statusClass(p.status) %>"><%= p.status %></span></td>
+          <td class="bar-cell"><div class="bar" style="width:<%= (100 * p.n / maxN).toFixed(0) %>%"></div></td>
+          <td class="num"><%= p.n %></td></tr>
+      <% }) %>
+    </tbody></table>
+  </div>
+
+  <div class="card">
+    <h2>Average days in each stage</h2>
+    <small class="muted">From the status history (BR8): time between entering a stage and leaving it.</small>
+    <table style="margin-top:8px">
+      <thead><tr><th>Stage</th><th class="num">Completed</th><th class="num">Avg days</th><th class="num">Max days</th></tr></thead>
+      <tbody>
+      <% stages.forEach((s) => { %>
+        <tr><td><%= s.stage %></td><td class="num"><%= s.completed_count %></td><td class="num"><%= s.avg_days %></td><td class="num"><%= s.max_days %></td></tr>
+      <% }) %>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Counselor conversion</h2>
+    <table>
+      <thead><tr><th>Counselor</th><th class="num">Apps</th><th class="num">Submitted</th><th class="num">Offers</th><th class="num">Enrolled</th><th class="num">Rate</th></tr></thead>
+      <tbody>
+      <% conversion.forEach((c) => { %>
+        <tr><td><%= c.counselor_name %></td><td class="num"><%= c.total_applications %></td><td class="num"><%= c.submitted %></td>
+          <td class="num"><%= c.offers %></td><td class="num"><%= c.enrolled %></td><td class="num"><%= c.enrolment_rate_pct == null ? '—' : c.enrolment_rate_pct + '%' %></td></tr>
+      <% }) %>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Officer workload &amp; destinations</h2>
+    <table>
+      <thead><tr><th>Processing officer</th><th class="num">Active</th><th class="num">Closed</th></tr></thead>
+      <tbody>
+      <% officers.forEach((o) => { %>
+        <tr><td><%= o.officer %><%= o.is_active ? '' : ' (inactive)' %></td><td class="num"><%= o.active %></td><td class="num"><%= o.closed %></td></tr>
+      <% }) %>
+      </tbody>
+    </table>
+    <table style="margin-top:12px">
+      <thead><tr><th>Country</th><th class="num">Applications</th><th class="num">Share</th></tr></thead>
+      <tbody>
+      <% countries.forEach((c) => { %><tr><td><%= c.country %></td><td class="num"><%= c.n %></td><td class="num"><%= c.pct %>%</td></tr><% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <h2>Deposits &amp; commissions (BR7)</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>#</th><th>Student</th><th>University</th><th>Status</th><th class="num">Tuition</th><th class="num">Deposit</th><th class="num">Commission</th><th>Commission status</th></tr></thead>
+    <tbody>
+    <% finance.forEach((f) => { %>
+      <tr>
+        <td><a href="/applications/<%= f.application_id %>">#<%= f.application_id %></a></td>
+        <td><%= f.student_name %></td>
+        <td><%= f.university_name %><br><small><%= f.program_name %></small></td>
+        <td><span class="badge <%= statusClass(f.status) %>"><%= f.status %></span></td>
+        <td class="num"><%= fmtMoney(f.tuition_fee) %></td>
+        <td class="num"><%= fmtMoney(f.deposit_paid_amount) %><% if (f.deposit_paid_date) { %><br><small><%= fmtDate(f.deposit_paid_date) %></small><% } %></td>
+        <td class="num"><%= fmtMoney(f.commission_amount) %><br><small><%= f.commission_percentage %>%</small></td>
+        <td><span class="badge <%= statusClass(f.commission_status) %>"><%= f.commission_status %></span></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+</div>
+<%- include('../partials/foot') %>

@@ -1,0 +1,97 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <div>
+    <h1>Good to see you, <%= user.name.split(' ')[0] %></h1>
+    <div class="muted">
+      <% if (user.role === 'Counselor') { %>Applications you created
+      <% } else if (user.role === 'Processing Officer') { %>Applications assigned to you
+      <% } else { %>All applications in the consultancy<% } %>
+    </div>
+  </div>
+  <% if (user.role !== 'Processing Officer') { %>
+    <a class="btn primary" href="/students/new">+ New student</a>
+  <% } %>
+</div>
+
+<div class="stats">
+  <% if (!counts.length) { %><div class="stat"><b>0</b><span>applications</span></div><% } %>
+  <% counts.forEach((c) => { %>
+    <a class="stat" href="/applications?status=<%= encodeURIComponent(c.status) %>">
+      <b><%= c.n %></b><span><%= c.status %></span>
+    </a>
+  <% }) %>
+</div>
+
+<div class="grid two">
+  <div class="card">
+    <div class="card-head"><h2>Document expiry alerts</h2><a href="/documents/alerts">All alerts</a></div>
+    <% if (!expiring.length) { %><div class="empty">No documents on your applications are expiring.</div><% } else { %>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Student</th><th>Document</th><th>Expiry</th><th>Used by</th></tr></thead>
+      <tbody>
+      <% expiring.forEach((d) => { %>
+        <tr>
+          <td><a href="/students/<%= d.student_id %>"><%= d.student_name %></a></td>
+          <td><%= d.document_type %></td>
+          <td><span class="badge <%= statusClass(d.alert) %>"><%= d.days_left < 0 ? `expired ${-d.days_left}d ago` : `${d.days_left}d left` %></span></td>
+          <td class="muted"><%= d.open_applications %></td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table></div>
+    <% } %>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Pending offer conditions</h2></div>
+    <% if (!conditions.length) { %><div class="empty">No unresolved conditions.</div><% } else { %>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Application</th><th>Condition</th><th>Due</th></tr></thead>
+      <tbody>
+      <% conditions.forEach((c) => { %>
+        <tr>
+          <td><a href="/applications/<%= c.application_id %>">#<%= c.application_id %></a> <%= c.student_name %><br><small><%= c.university_name %></small></td>
+          <td><%= c.condition_description %></td>
+          <td class="<%= c.days_left < 0 ? 'warn-text' : (c.days_left <= 14 ? 'soon-text' : '') %>"><%= fmtDate(c.deadline_date) %></td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table></div>
+    <% } %>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Intake deadlines in the next 60 days</h2><a href="/catalog">Catalog</a></div>
+    <% if (!deadlines.length) { %><div class="empty">No deadlines coming up.</div><% } else { %>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Program</th><th>Intake</th><th>Deadline</th><th class="num">Unsubmitted</th></tr></thead>
+      <tbody>
+      <% deadlines.forEach((d) => { %>
+        <tr>
+          <td><%= d.program_name %><br><small><%= d.university_name %></small></td>
+          <td><%= d.intake_label %></td>
+          <td class="<%= d.days_left <= 14 ? 'soon-text' : '' %>"><%= fmtDate(d.application_deadline) %><br><small><%= d.days_left %> days</small></td>
+          <td class="num"><%= d.unsubmitted_applications %></td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table></div>
+    <% } %>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Recent status changes</h2></div>
+    <% if (!recent.length) { %><div class="empty">Nothing yet.</div><% } else { %>
+    <ul class="timeline">
+      <% recent.forEach((h) => { %>
+        <li>
+          <a href="/applications/<%= h.application_id %>">#<%= h.application_id %> <%= h.student_name %></a>
+          → <span class="badge <%= statusClass(h.new_status) %>"><%= h.new_status %></span>
+          <div class="when"><%= fmtDateTime(h.changed_at) %> · <%= h.by_name %> · <%= h.university_name %></div>
+        </li>
+      <% }) %>
+    </ul>
+    <% } %>
+  </div>
+</div>
+<%- include('../partials/foot') %>

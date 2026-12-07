@@ -1,0 +1,75 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <div><h1>Universities &amp; programs</h1><div class="muted"><%= universities.length %> universities · <%= programs.length %> programs</div></div>
+</div>
+
+<% if (user.role === 'Admin') { %>
+<div class="grid three" style="margin-bottom:16px">
+  <form class="card stack" method="post" action="/admin/universities">
+    <h2>Add university</h2>
+    <input name="name" placeholder="Name" required>
+    <div class="form-grid"><input name="country" placeholder="Country" required><input name="city" placeholder="City" required></div>
+    <div class="form-grid">
+      <select name="partner_status"><option>Partner</option><option>Non-Partner</option></select>
+      <input type="number" name="commission_percentage" step="0.01" min="0" max="100" placeholder="Commission %">
+    </div>
+    <button class="btn">Add university</button>
+  </form>
+  <form class="card stack" method="post" action="/admin/programs">
+    <h2>Add program</h2>
+    <select name="university_id" required><% universities.forEach((u) => { %><option value="<%= u.university_id %>"><%= u.name %></option><% }) %></select>
+    <input name="program_name" placeholder="Program name" required>
+    <div class="form-grid">
+      <select name="degree_level"><% ['Foundation', 'Diploma', 'Bachelor', 'Master', 'PhD'].forEach((d) => { %><option><%= d %></option><% }) %></select>
+      <input type="number" name="tuition_fee" min="1" step="0.01" placeholder="Tuition (USD)" required>
+    </div>
+    <button class="btn">Add program</button>
+  </form>
+  <form class="card stack" method="post" action="/admin/intakes">
+    <h2>Add intake</h2>
+    <select name="program_id" required><% programs.forEach((p) => { %><option value="<%= p.program_id %>"><%= p.university %> · <%= p.program_name %></option><% }) %></select>
+    <div class="form-grid">
+      <select name="intake_season"><% ['Spring', 'Summer', 'Fall', 'Winter'].forEach((s) => { %><option><%= s %></option><% }) %></select>
+      <input type="number" name="intake_year" min="2000" max="2100" value="<%= new Date().getFullYear() + 1 %>" required>
+    </div>
+    <label>Application deadline<input type="date" name="application_deadline" required></label>
+    <button class="btn">Add intake</button>
+  </form>
+</div>
+<% } %>
+
+<% universities.forEach((u) => { %>
+<div class="card">
+  <div class="card-head">
+    <div><h2 style="margin:0"><%= u.name %></h2><small><%= u.city %>, <%= u.country %></small></div>
+    <span class="badge <%= u.partner_status === 'Partner' ? 'green' : 'grey' %>"><%= u.partner_status %><%= u.commission_percentage > 0 ? ` · ${u.commission_percentage}% commission` : '' %></span>
+  </div>
+  <% if (!u.programList.length) { %><div class="empty">No programs yet.</div><% } else { %>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Program</th><th>Level</th><th class="num">Tuition</th><th>Intakes</th></tr></thead>
+    <tbody>
+    <% u.programList.forEach((p) => { %>
+      <tr>
+        <td><%= p.program_name %></td>
+        <td><%= p.degree_level %></td>
+        <td class="num"><%= fmtMoney(p.tuition_fee) %></td>
+        <td>
+          <% if (!p.intakes.length) { %><span class="muted">none</span><% } %>
+          <% p.intakes.forEach((i) => { %>
+            <div>
+              <b><%= i.intake_season %> <%= i.intake_year %></b>
+              <span class="<%= i.days_left < 0 ? 'muted' : (i.days_left <= 30 ? 'soon-text' : '') %>">
+                · deadline <%= fmtDate(i.application_deadline) %><%= i.days_left < 0 ? ' (closed)' : '' %>
+              </span>
+              <small>· <%= i.applications %> application(s)</small>
+            </div>
+          <% }) %>
+        </td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</div>
+<% }) %>
+<%- include('../partials/foot') %>

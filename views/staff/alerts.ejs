@@ -1,0 +1,27 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <div>
+    <h1>Document expiry alerts</h1>
+    <div class="muted">Documents that have expired or expire within 30 days (BR5). Expired documents block Submitted and Visa Filed.</div>
+  </div>
+</div>
+<div class="card">
+  <% if (!docs.length) { %><div class="empty">No documents are expiring.</div><% } else { %>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Student</th><th>Document</th><th>Expiry</th><th>Alert</th><th>Verification</th><th>Open applications using it</th></tr></thead>
+    <tbody>
+    <% docs.forEach((d) => { %>
+      <tr>
+        <td><a href="/students/<%= d.student_id %>"><%= d.student_name %></a></td>
+        <td><a href="/files/<%= d.document_id %>" target="_blank"><%= d.document_type %></a></td>
+        <td><%= fmtDate(d.expiry_date) %></td>
+        <td><span class="badge <%= statusClass(d.alert) %>"><%= d.days_left < 0 ? `Expired ${-d.days_left} days ago` : `${d.days_left} days left` %></span></td>
+        <td><span class="badge <%= statusClass(d.verification_status) %>"><%= d.verification_status %></span></td>
+        <td><%= d.open_applications || '—' %></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

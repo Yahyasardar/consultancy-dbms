@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> · Pathway Consultancy</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<% if (user) { %>
+<header class="topbar">
+  <a class="brand" href="/"><span class="logo">P</span> Pathway <small>Consultancy</small></a>
+  <nav>
+    <% const link = (href, label) => `<a href="${href}" class="${path === href || (href !== '/' && path.startsWith(href + '/')) ? 'active' : ''}">${label}</a>`; %>
+    <% if (user.kind === 'student') { %>
+      <%- link('/me', 'My applications') %>
+      <%- link('/me/documents', 'My documents') %>
+    <% } else { %>
+      <%- link('/dashboard', 'Dashboard') %>
+      <%- link('/applications', 'Applications') %>
+      <%- link('/students', 'Students') %>
+      <%- link('/documents/alerts', 'Expiry alerts') %>
+      <%- link('/catalog', 'Catalog') %>
+      <% if (user.role === 'Admin') { %>
+        <%- link('/admin/staff', 'Staff') %>
+        <%- link('/reports', 'Reports') %>
+      <% } %>
+    <% } %>
+  </nav>
+  <div class="who">
+    <span><%= user.name %><small><%= user.role %></small></span>
+    <form method="post" action="/logout"><button class="btn ghost small">Sign out</button></form>
+  </div>
+</header>
+<% } %>
+<main class="<%= user ? 'page' : 'page bare' %>">
+<% if (flash) { %>
+  <div class="flash <%= flash.type %>"><%= flash.message %></div>
+<% } %>
