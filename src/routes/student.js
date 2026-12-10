@@ -57,6 +57,29 @@ router.post('/me/documents', requireStudent, upload.single('file'), wrap(async (
   res.redirect('/me/documents');
 }));
 
+// delete one of your own documents (the database refuses if an application uses it)
+router.post('/me/documents/:id/delete', requireStudent, wrap(async (req, res) => {
+  await deleteDocument(req, toId(req.params.id), req.session.user.id);
+  res.redirect('/me/documents');
+}));
+
+// shared by students and staff: delete the row, then the stored file
+async function deleteDocument(req, id, studentId = null) {
+  try {
+    const row = id && await db.one(
+      `DELETE FROM document WHERE document_id = $1 AND ($2::INT IS NULL OR student_id = $2)
+       RETURNING file_path`, [id, studentId]);
+    if (!row) return flash(req, 'error', 'Document not found.');
+    const full = resolveStored(row.file_path);
+    if (full) require('fs').unlink(full, () => {});
+    flash(req, 'success', 'Document deleted.');
+  } catch (err) {
+    if (!err.code) throw err;
+    flash(req, 'error', friendlyDbError(err));
+  }
+}
+router.deleteDocument = deleteDocument;
+
 // file download: students see their own, staff see all
 router.get('/files/:id', wrap(async (req, res) => {
   const u = req.session.user;

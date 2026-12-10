@@ -6,7 +6,7 @@
   <div class="card">
     <% if (!docs.length) { %><div class="empty">No documents uploaded yet.</div><% } else { %>
     <div class="table-wrap"><table>
-      <thead><tr><th>Document</th><th>Issued</th><th>Expiry</th><th>Verification</th><th class="num">Used in</th></tr></thead>
+      <thead><tr><th>Document</th><th>Issued</th><th>Expiry</th><th>Verification</th><th class="num">Used in</th><th></th></tr></thead>
       <tbody>
       <% docs.forEach((d) => { %>
         <tr>
@@ -18,6 +18,13 @@
           <% } %></td>
           <td><span class="badge <%= statusClass(d.verification_status) %>"><%= d.verification_status %></span></td>
           <td class="num"><%= d.used_in %> app(s)</td>
+          <td class="num">
+            <% if (d.used_in == 0) { %>
+            <form class="inline" method="post" action="/me/documents/<%= d.document_id %>/delete">
+              <button class="btn small danger" data-confirm="Delete this <%= d.document_type %>? This cannot be undone.">Delete</button>
+            </form>
+            <% } else { %><small title="Attached to an application">in use</small><% } %>
+          </td>
         </tr>
       <% }) %>
       </tbody>

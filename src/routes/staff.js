@@ -188,6 +188,11 @@ router.post('/documents/:id/verify', OFFICER_OR_ADMIN, action(async (req) => {
   return { decision };
 }, (r) => `Document ${r.decision.toLowerCase()}.`));
 
+router.post('/documents/:id/delete', COUNSELOR_OR_ADMIN, wrap(async (req, res) => {
+  await require('./student').deleteDocument(req, toId(req.params.id));
+  res.redirect(req.get('Referrer') || '/students');
+}));
+
 router.get('/documents/alerts', anyStaff, wrap(async (req, res) => {
   const docs = await db.many('SELECT * FROM v_expiring_documents ORDER BY open_applications IS NULL, days_left');
   res.render('staff/alerts', { title: 'Document expiry alerts', docs });
@@ -256,7 +261,8 @@ router.get('/students/:id', anyStaff, wrap(async (req, res) => {
   if (!s) return res.status(404).render('error', { title: 'Not found', message: 'Student not found.' });
   const [docs, apps, intakes, counselors] = await Promise.all([
     db.many(`SELECT d.*, d.expiry_date - CURRENT_DATE AS days_left,
-                    vs.first_name || ' ' || vs.last_name AS verifier_name
+                    vs.first_name || ' ' || vs.last_name AS verifier_name,
+                    (SELECT COUNT(*) FROM application_document ad WHERE ad.document_id = d.document_id) AS used_in
              FROM document d LEFT JOIN staff vs ON vs.staff_id = d.verified_by
              WHERE d.student_id = $1 ORDER BY d.document_type, d.uploaded_date DESC`, [id]),
     db.many('SELECT * FROM v_application_overview WHERE student_id = $1 ORDER BY created_date DESC', [id]),

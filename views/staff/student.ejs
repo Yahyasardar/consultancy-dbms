@@ -77,6 +77,11 @@
                   <button class="btn small danger" name="decision" value="Rejected" data-confirm="Reject this <%= d.document_type %>?">Reject</button>
                 </form>
               <% } %>
+              <% if (user.role !== 'Processing Officer' && d.used_in == 0) { %>
+                <form class="inline" method="post" action="/documents/<%= d.document_id %>/delete">
+                  <button class="btn small ghost" data-confirm="Delete this <%= d.document_type %>? This cannot be undone.">Delete</button>
+                </form>
+              <% } %>
             </td>
           </tr>
         <% }) %>

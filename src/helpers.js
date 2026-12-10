@@ -92,7 +92,9 @@ function friendlyDbError(err) {
   if (err.code === '23505') return UNIQUE_MESSAGES[err.constraint] || 'That value is already in use.';
   if (err.code === '23514') return CHECK_MESSAGES[err.constraint] || `That value isn't allowed (rule ${err.constraint}).`;
   if (err.code === '23502') return `Please fill in ${String(err.column || 'all required fields').replace(/_/g, ' ')}.`;
-  if (err.code === '23503') return 'This record is linked to other data and cannot be changed that way.';
+  if (['23503', '23001'].includes(err.code) && err.constraint === 'application_document_document_id_fkey')
+    return 'This document is attached to an application, so it cannot be deleted. Detach it from the application first.';
+  if (['23503', '23001'].includes(err.code)) return 'This record is linked to other data and cannot be changed that way.';
   if (['22P02', '22007', '22008', '22003'].includes(err.code)) return 'One of the values has the wrong format or is too large.';
   return err.message;
 }

@@ -6,6 +6,17 @@
     const msg = (btn && btn.dataset.confirm) || e.target.dataset.confirm;
     if (msg && !window.confirm(msg)) e.preventDefault();
   });
+  // A "Remove file" link under file pickers, so a wrong choice can be undone.
+  document.querySelectorAll('input[type=file]').forEach((input) => {
+    const clear = document.createElement('button');
+    clear.type = 'button';
+    clear.className = 'file-clear';
+    clear.textContent = 'Remove selected file';
+    clear.hidden = true;
+    clear.onclick = () => { input.value = ''; clear.hidden = true; };
+    input.addEventListener('change', () => { clear.hidden = !input.files.length; });
+    input.after(clear);
+  });
 </script>
 </body>
 </html>
