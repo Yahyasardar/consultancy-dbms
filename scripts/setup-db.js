@@ -1,6 +1,7 @@
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 // Creates the "consultancy" database (if needed), loads the schema,
-// triggers, views and seed data, then runs the business-rule tests.
+// triggers, views, seed data and stored procedures, then runs the
+// business-rule and stored-procedure tests.
 //   npm run db:setup          full rebuild + tests
 //   npm run db:test           tests only
 const fs = require('fs');
@@ -35,19 +36,22 @@ async function main() {
 
   if (!testsOnly) {
     console.log('Loading SQL files:');
-    for (const f of ['01_schema.sql', '02_functions_triggers.sql', '03_views.sql', '04_seed.sql']) {
+    for (const f of ['01_schema.sql', '02_functions_triggers.sql', '03_views.sql', '04_seed.sql',
+                     '07_procedures.sql']) {
       await runFile(client, f);
     }
   }
 
-  console.log('\nBusiness-rule tests:');
   let pass = 0, fail = 0;
   client.on('notice', (n) => {
     if (n.message.startsWith('PASS')) pass++;
     if (n.message.startsWith('FAIL')) fail++;
     console.log('  ' + n.message);
   });
+  console.log('\nBusiness-rule tests:');
   await runFile(client, '06_rule_tests.sql');
+  console.log('\nStored-procedure tests:');
+  await runFile(client, '07_procedure_tests.sql');
   console.log(`\n${pass} passed, ${fail} failed`);
 
   // rolled-back test inserts still advance the sequences; close the gaps

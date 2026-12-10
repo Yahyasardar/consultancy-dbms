@@ -19,8 +19,11 @@ triggers, so they hold no matter which client writes the data.
 | `sql/04_seed.sql` | Demo data: 6 staff, 7 universities, 12 programs, 18 intakes, 14 students, ~50 documents, 16 applications at every stage |
 | `sql/05_queries.sql` | 15 sample queries, one per use case (joins, aggregates, subqueries, window functions) |
 | `sql/06_rule_tests.sql` | 36 automated tests that try to break each business rule (run inside a rolled-back transaction) |
+| `sql/07_procedures.sql` | 12 stored procedures for the admission workflow (`sp_create_application`, `sp_change_status`, `sp_record_deposit`, ...) |
+| `sql/07_procedure_tests.sql` | 34 tests for the stored procedures |
+| `sql/database_full.sql` | Everything (schema, triggers, views, procedures, demo data) in one script for `psql -f` or pgAdmin |
 | `src/`, `views/`, `public/` | Node.js + Express + EJS web app (raw SQL with `pg`, no ORM) |
-| `scripts/setup-db.js` | Creates the database, loads files 01–04 and runs the tests |
+| `scripts/setup-db.js` | Creates the database, loads files 01–04 and 07, and runs both test files |
 
 ## How the business rules are enforced
 
@@ -45,7 +48,7 @@ Requirements: PostgreSQL (tested on 18) and Node.js 18+.
    npm install
    npm run db:setup
    ```
-   Expected output ends with `36 passed, 0 failed`. Re-running `db:setup` resets everything to the demo data.
+   Expected output ends with `70 passed, 0 failed`. Re-running `db:setup` resets everything to the demo data.
 3. Start the app and open http://localhost:3000
    ```
    npm start
