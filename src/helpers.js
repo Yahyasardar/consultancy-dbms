@@ -105,8 +105,10 @@ const blank = (v) => (v === undefined || v === null || String(v).trim() === '' ?
 function fmtDate(d) {
   if (!d) return '—';
   const opts = { day: '2-digit', month: 'short', year: 'numeric' };
-  if (typeof d === 'string') return new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { ...opts, timeZone: 'UTC' });
-  return d.toLocaleDateString('en-GB', opts);
+  // non-breaking spaces keep a date on one line in narrow table columns
+  const nb = (t) => t.replace(/ /g, '\u00a0');
+  if (typeof d === 'string') return nb(new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { ...opts, timeZone: 'UTC' }));
+  return nb(d.toLocaleDateString('en-GB', opts));
 }
 
 function fmtDateTime(d) {

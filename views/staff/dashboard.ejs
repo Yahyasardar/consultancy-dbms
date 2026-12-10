@@ -50,7 +50,7 @@
       <tbody>
       <% conditions.forEach((c) => { %>
         <tr>
-          <td><a href="/applications/<%= c.application_id %>">#<%= c.application_id %></a> <%= c.student_name %><br><small><%= c.university_name %></small></td>
+          <td><a class="mono" href="/applications/<%= c.application_id %>">#<%= c.application_id %></a> <%= c.student_name %><br><small><%= c.university_name %></small></td>
           <td><%= c.condition_description %></td>
           <td class="<%= c.days_left < 0 ? 'warn-text' : (c.days_left <= 14 ? 'soon-text' : '') %>"><%= fmtDate(c.deadline_date) %></td>
         </tr>

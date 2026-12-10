@@ -26,7 +26,7 @@
     <tbody>
     <% apps.forEach((a) => { %>
       <tr>
-        <td><a href="/applications/<%= a.application_id %>">#<%= a.application_id %></a></td>
+        <td><a class="mono" href="/applications/<%= a.application_id %>">#<%= a.application_id %></a></td>
         <td><a href="/students/<%= a.student_id %>"><%= a.student_name %></a></td>
         <td><%= a.university_name %><br><small><%= a.program_name %></small></td>
         <td><%= a.intake_label %><br><small>deadline <%= fmtDate(a.application_deadline) %></small></td>

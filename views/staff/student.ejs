@@ -18,7 +18,7 @@
         <tbody>
         <% apps.forEach((a) => { %>
           <tr>
-            <td><a href="/applications/<%= a.application_id %>">#<%= a.application_id %></a></td>
+            <td><a class="mono" href="/applications/<%= a.application_id %>">#<%= a.application_id %></a></td>
             <td><%= a.university_name %><br><small><%= a.program_name %></small></td>
             <td><%= a.intake_label %></td>
             <td><span class="badge <%= statusClass(a.status) %>"><%= a.status %></span></td>

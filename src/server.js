@@ -10,6 +10,10 @@ app.set('views', path.join(__dirname, '..', 'views'));
 
 app.use(express.urlencoded({ extended: false }));
 app.use(express.static(path.join(__dirname, '..', 'public')));
+// IBM Plex fonts served from node_modules (no internet needed)
+for (const font of ['ibm-plex-sans', 'ibm-plex-mono']) {
+  app.use('/fonts', express.static(path.join(__dirname, '..', 'node_modules', '@fontsource', font, 'files'), { maxAge: '30d' }));
+}
 app.use(
   session({
     secret: process.env.SESSION_SECRET || 'dev-secret',

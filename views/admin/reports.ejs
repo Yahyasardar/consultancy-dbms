@@ -73,7 +73,7 @@
     <tbody>
     <% finance.forEach((f) => { %>
       <tr>
-        <td><a href="/applications/<%= f.application_id %>">#<%= f.application_id %></a></td>
+        <td><a class="mono" href="/applications/<%= f.application_id %>">#<%= f.application_id %></a></td>
         <td><%= f.student_name %></td>
         <td><%= f.university_name %><br><small><%= f.program_name %></small></td>
         <td><span class="badge <%= statusClass(f.status) %>"><%= f.status %></span></td>
