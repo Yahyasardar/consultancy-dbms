@@ -100,7 +100,10 @@ CREATE TABLE intake (
                           CHECK (intake_season IN ('Spring', 'Summer', 'Fall', 'Winter')),
     intake_year           INT         NOT NULL CHECK (intake_year BETWEEN 2000 AND 2100),
     application_deadline  DATE        NOT NULL,
-    UNIQUE (program_id, intake_season, intake_year)
+    UNIQUE (program_id, intake_season, intake_year),
+    -- the deadline falls in the intake year or up to two years before it
+    CONSTRAINT intake_deadline_year
+        CHECK (EXTRACT(YEAR FROM application_deadline) BETWEEN intake_year - 2 AND intake_year)
 );
 
 -- ---------------------------------------------------------------------

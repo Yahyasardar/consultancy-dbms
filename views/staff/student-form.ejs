@@ -1,4 +1,5 @@
 <%- include('../partials/head') %>
+<% if (old) s = { ...s, ...old }; /* keep typed values after an error */ %>
 <div class="page-head">
   <div>
     <div class="muted"><a href="/students">Students</a> / <%= isNew ? 'New' : `${s.first_name} ${s.last_name}` %></div>

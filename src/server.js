@@ -23,12 +23,14 @@ app.use(
 app.use((req, res, next) => {
   res.locals.user = req.session.user || null;
   res.locals.flash = req.session.flash || null;
+  res.locals.old = req.session.old || null; // form values kept after an error
   res.locals.path = req.path;
   Object.assign(res.locals, helpers.view);
-  // a flash message is cleared only once a page actually shows it
+  // flash message and kept form values are cleared once a page shows them
   const render = res.render.bind(res);
   res.render = (...args) => {
     delete req.session.flash;
+    delete req.session.old;
     return render(...args);
   };
   next();
@@ -43,6 +45,13 @@ app.use((req, res) => res.status(404).render('error', { title: 'Not found', mess
 
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
+  // upload problems (e.g. file over 5 MB) go back to the form with a message
+  if (err.name === 'MulterError') {
+    helpers.flash(req, 'error', err.code === 'LIMIT_FILE_SIZE'
+      ? 'That file is larger than 5 MB. Please upload a smaller PDF, JPG or PNG.'
+      : `Upload failed: ${err.message}`);
+    return res.redirect(req.get('Referrer') || '/');
+  }
   console.error(err);
   res.status(500).render('error', { title: 'Something went wrong', message: err.message });
 });

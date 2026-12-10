@@ -7,6 +7,9 @@
   const open = app.status_rank >= 1 && app.status_rank <= 6;
   const moneyStage = ['Unconditional Offer', 'Visa Filed', 'Enrolled'].includes(app.status);
   const negative = ['Rejected', 'Offer Declined', 'Visa Refused', 'Withdrawn'];
+  // mirrors the BR5 detach rule in fn_appdoc_before_delete()
+  const canDetach = (d) => open && (app.status_rank <= 2 || d.days_left < 0);
+  const pendingConditions = conditions.filter((c) => c.resolution_status === 'Pending').length;
 %>
 <div class="page-head">
   <div>
@@ -51,13 +54,13 @@
               <div class="row" style="justify-content:flex-end">
               <% if (isOfficer && d.verification_status === 'Pending') { %>
                 <form class="inline" method="post" action="/documents/<%= d.document_id %>/verify">
-                  <button class="btn small ok" name="decision" value="Verified">Verify</button>
-                  <button class="btn small danger" name="decision" value="Rejected">Reject</button>
+                  <% if (!(d.days_left < 0)) { %><button class="btn small ok" name="decision" value="Verified">Verify</button><% } %>
+                  <button class="btn small danger" name="decision" value="Rejected" data-confirm="Reject this <%= d.document_type %>? The student will need to upload a new one.">Reject</button>
                 </form>
               <% } %>
-              <% if (open) { %>
+              <% if (canDetach(d)) { %>
                 <form class="inline" method="post" action="/applications/<%= app.application_id %>/documents/<%= d.document_id %>/remove">
-                  <button class="btn small ghost" title="Detach">✕</button>
+                  <button class="btn small ghost" title="Detach from this application" data-confirm="Detach <%= d.document_type %> from this application?">✕</button>
                 </form>
               <% } %>
               </div>
@@ -100,7 +103,7 @@
               <form class="inline" method="post" action="/conditions/<%= c.condition_id %>">
                 <button class="btn small ok" name="resolution_status" value="Met">Met</button>
                 <button class="btn small" name="resolution_status" value="Waived">Waive</button>
-                <button class="btn small danger" name="resolution_status" value="Not Met">Not met</button>
+                <button class="btn small danger" name="resolution_status" value="Not Met" data-confirm="Mark this condition as Not met? The offer can then no longer become unconditional.">Not met</button>
               </form>
               <% } %>
             </td>
@@ -152,16 +155,23 @@
         </form>
         <form class="action-box" method="post" action="/applications/<%= app.application_id %>/status">
           <input type="hidden" name="remarks" value="Withdrawn before handoff">
-          <button class="btn danger small" name="status" value="Withdrawn">Withdraw draft</button>
+          <button class="btn danger small" name="status" value="Withdrawn" data-confirm="Withdraw this draft? This cannot be undone.">Withdraw draft</button>
         </form>
       <% } else if (canMove && next.length) { %>
         <form class="stack" method="post" action="/applications/<%= app.application_id %>/status">
           <label>Note for the history (optional)<textarea name="remarks" rows="2" placeholder="e.g. Offer letter received by email"></textarea></label>
           <div class="row">
             <% next.forEach((s) => { %>
-              <button class="btn <%= negative.includes(s) ? 'danger' : 'primary' %>" name="status" value="<%= s %>"><%= s %></button>
+              <button class="btn <%= negative.includes(s) ? 'danger' : 'primary' %>" name="status" value="<%= s %>"
+                <% if (negative.includes(s) || s === 'Enrolled') { %>data-confirm="Move this application to <%= s %>? This is final and cannot be undone."<% } %>><%= s %></button>
             <% }) %>
           </div>
+          <% if (app.status === 'Conditional Offer' && pendingConditions) { %>
+            <small class="muted"><%= pendingConditions %> condition(s) must be met or waived before an Unconditional Offer (BR6).</small>
+          <% } %>
+          <% if (app.status === 'Document Verification') { %>
+            <small class="muted">Submitting needs every required document verified and none expired (BR5).</small>
+          <% } %>
         </form>
       <% } else if (!next.length) { %>
         <p class="muted">This application is closed (<%= app.status %>).</p>

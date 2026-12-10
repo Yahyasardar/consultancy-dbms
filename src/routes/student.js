@@ -1,7 +1,7 @@
 // Student portal: view applications, upload documents, see pending conditions.
 const router = require('express').Router();
 const db = require('../db');
-const { wrap, requireStudent, flash, blank } = require('../helpers');
+const { wrap, requireStudent, flash, blank, friendlyDbError, toId } = require('../helpers');
 const { upload, resolveStored } = require('../upload');
 
 router.get('/me', requireStudent, wrap(async (req, res) => {
@@ -52,7 +52,7 @@ router.post('/me/documents', requireStudent, upload.single('file'), wrap(async (
   } catch (err) {
     require('fs').unlink(req.file.path, () => {});
     if (!err.code) throw err;
-    flash(req, 'error', err.code === '23514' ? `Check the dates (${err.constraint}).` : err.message);
+    flash(req, 'error', friendlyDbError(err));
   }
   res.redirect('/me/documents');
 }));
@@ -61,7 +61,7 @@ router.post('/me/documents', requireStudent, upload.single('file'), wrap(async (
 router.get('/files/:id', wrap(async (req, res) => {
   const u = req.session.user;
   if (!u) return res.redirect('/login');
-  const doc = await db.one('SELECT * FROM document WHERE document_id = $1', [req.params.id]);
+  const doc = toId(req.params.id) && await db.one('SELECT * FROM document WHERE document_id = $1', [toId(req.params.id)]);
   if (!doc || (u.kind === 'student' && doc.student_id !== u.id)) {
     return res.status(404).render('error', { title: 'Not found', message: 'Document not found.' });
   }

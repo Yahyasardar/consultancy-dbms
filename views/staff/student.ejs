@@ -73,8 +73,8 @@
             <td class="num">
               <% if (user.role !== 'Counselor' && d.verification_status === 'Pending') { %>
                 <form class="inline" method="post" action="/documents/<%= d.document_id %>/verify">
-                  <button class="btn small ok" name="decision" value="Verified">Verify</button>
-                  <button class="btn small danger" name="decision" value="Rejected">Reject</button>
+                  <% if (!(d.days_left < 0)) { %><button class="btn small ok" name="decision" value="Verified">Verify</button><% } %>
+                  <button class="btn small danger" name="decision" value="Rejected" data-confirm="Reject this <%= d.document_type %>?">Reject</button>
                 </form>
               <% } %>
             </td>

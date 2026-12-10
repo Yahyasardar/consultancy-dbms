@@ -13,6 +13,8 @@
 -- the standard PostgreSQL installation).
 -- The business-rule tests are in 06_rule_tests.sql and
 -- 07_procedure_tests.sql and are run separately.
+--
+-- GENERATED FILE: edit the numbered files and run  npm run db:bundle
 -- =====================================================================
 
 
@@ -118,7 +120,10 @@ CREATE TABLE intake (
                           CHECK (intake_season IN ('Spring', 'Summer', 'Fall', 'Winter')),
     intake_year           INT         NOT NULL CHECK (intake_year BETWEEN 2000 AND 2100),
     application_deadline  DATE        NOT NULL,
-    UNIQUE (program_id, intake_season, intake_year)
+    UNIQUE (program_id, intake_season, intake_year),
+    -- the deadline falls in the intake year or up to two years before it
+    CONSTRAINT intake_deadline_year
+        CHECK (EXTRACT(YEAR FROM application_deadline) BETWEEN intake_year - 2 AND intake_year)
 );
 
 -- ---------------------------------------------------------------------
@@ -498,6 +503,9 @@ BEGIN
         IF v_role <> 'Admin' THEN
             RAISE EXCEPTION 'BR7: only administrators record deposits';
         END IF;
+        IF NEW.deposit_paid_date > CURRENT_DATE THEN
+            RAISE EXCEPTION 'BR7: a deposit cannot be dated in the future (%)', NEW.deposit_paid_date;
+        END IF;
         IF NEW.status NOT IN ('Unconditional Offer', 'Visa Filed', 'Enrolled') THEN
             RAISE EXCEPTION 'BR7: a deposit can only be recorded from Unconditional Offer onward (status is %)', NEW.status;
         END IF;
@@ -682,6 +690,9 @@ BEGIN
         END IF;
         IF NEW.resolution_status <> 'Pending' THEN
             RAISE EXCEPTION 'BR6: a new condition starts as Pending';
+        END IF;
+        IF NEW.deadline_date < CURRENT_DATE THEN
+            RAISE EXCEPTION 'BR6: the condition deadline (%) has already passed', NEW.deadline_date;
         END IF;
     ELSE
         IF NEW.application_id <> OLD.application_id THEN

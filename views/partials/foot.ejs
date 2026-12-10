@@ -1,3 +1,11 @@
 </main>
+<script>
+  // Ask before irreversible actions: any button or form with data-confirm.
+  document.addEventListener('submit', (e) => {
+    const btn = e.submitter;
+    const msg = (btn && btn.dataset.confirm) || e.target.dataset.confirm;
+    if (msg && !window.confirm(msg)) e.preventDefault();
+  });
+</script>
 </body>
 </html>

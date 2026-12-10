@@ -161,6 +161,19 @@ SELECT pg_temp.expect_ok('BR7 enrolment makes commission Pending automatically',
       END IF;
     END $d$$q$);
 
+SELECT pg_temp.expect_error('BR7 deposit cannot be dated in the future',
+ $q$UPDATE application SET deposit_paid_amount = 900, deposit_paid_date = CURRENT_DATE + 30, last_updated_by = 1
+    WHERE application_id = 15$q$, 'future');
+
+-- Data sanity --------------------------------------------------------------
+SELECT pg_temp.expect_error('Intake deadline must fall in or shortly before the intake year',
+ $q$INSERT INTO intake (program_id, intake_season, intake_year, application_deadline)
+    VALUES (1, 'Spring', 2028, DATE '2020-01-01')$q$, 'intake_deadline_year');
+
+SELECT pg_temp.expect_error('BR6 condition deadline cannot be in the past',
+ $q$INSERT INTO offer_condition (application_id, condition_description, deadline_date)
+    VALUES (10, 'Late condition', CURRENT_DATE - 1)$q$, 'already passed');
+
 -- BR8 --------------------------------------------------------------------
 SELECT pg_temp.expect_ok('BR8 every status change is logged',
  $q$DO $d$ BEGIN

@@ -248,6 +248,9 @@ BEGIN
         IF v_role <> 'Admin' THEN
             RAISE EXCEPTION 'BR7: only administrators record deposits';
         END IF;
+        IF NEW.deposit_paid_date > CURRENT_DATE THEN
+            RAISE EXCEPTION 'BR7: a deposit cannot be dated in the future (%)', NEW.deposit_paid_date;
+        END IF;
         IF NEW.status NOT IN ('Unconditional Offer', 'Visa Filed', 'Enrolled') THEN
             RAISE EXCEPTION 'BR7: a deposit can only be recorded from Unconditional Offer onward (status is %)', NEW.status;
         END IF;
@@ -432,6 +435,9 @@ BEGIN
         END IF;
         IF NEW.resolution_status <> 'Pending' THEN
             RAISE EXCEPTION 'BR6: a new condition starts as Pending';
+        END IF;
+        IF NEW.deadline_date < CURRENT_DATE THEN
+            RAISE EXCEPTION 'BR6: the condition deadline (%) has already passed', NEW.deadline_date;
         END IF;
     ELSE
         IF NEW.application_id <> OLD.application_id THEN

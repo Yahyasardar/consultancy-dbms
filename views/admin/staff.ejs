@@ -16,7 +16,7 @@
           <td class="num">
             <% if (s.staff_id !== user.id) { %>
             <form class="inline" method="post" action="/admin/staff/<%= s.staff_id %>/toggle">
-              <button class="btn small <%= s.is_active ? 'danger' : 'ok' %>"><%= s.is_active ? 'Deactivate' : 'Activate' %></button>
+              <button class="btn small <%= s.is_active ? 'danger' : 'ok' %>" <% if (s.is_active) { %>data-confirm="Deactivate <%= s.first_name %> <%= s.last_name %>? They will no longer be able to sign in."<% } %>><%= s.is_active ? 'Deactivate' : 'Activate' %></button>
             </form>
             <% } %>
           </td>

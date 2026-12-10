@@ -3,7 +3,7 @@
 // the user's intent to the database and shows the result.
 const router = require('express').Router();
 const db = require('../db');
-const { wrap, requireStaff, action, blank, flash } = require('../helpers');
+const { wrap, requireStaff, action, blank, flash, friendlyDbError, toId } = require('../helpers');
 const { upload } = require('../upload');
 
 const anyStaff = requireStaff();
@@ -58,8 +58,8 @@ router.get('/applications', anyStaff, wrap(async (req, res) => {
 }));
 
 router.get('/applications/:id', anyStaff, wrap(async (req, res) => {
-  const id = Number(req.params.id);
-  const app = await db.one('SELECT * FROM v_application_overview WHERE application_id = $1', [id]);
+  const id = toId(req.params.id);
+  const app = id && await db.one('SELECT * FROM v_application_overview WHERE application_id = $1', [id]);
   if (!app) return res.status(404).render('error', { title: 'Not found', message: 'Application not found.' });
 
   const [documents, available, conditions, history, next, officers, counselors] = await Promise.all([
@@ -72,6 +72,7 @@ router.get('/applications/:id', anyStaff, wrap(async (req, res) => {
              ORDER BY ad.is_required DESC, d.document_type`, [id]),
     db.many(`SELECT d.* FROM document d
              WHERE d.student_id = $1 AND d.verification_status <> 'Rejected'
+               AND (d.expiry_date IS NULL OR d.expiry_date >= CURRENT_DATE)
                AND NOT EXISTS (SELECT 1 FROM application_document ad
                                WHERE ad.application_id = $2 AND ad.document_id = d.document_id)
              ORDER BY d.document_type`, [app.student_id, id]),
@@ -209,7 +210,7 @@ router.post('/students/:id/documents', anyStaff, upload.single('file'), wrap(asy
   } catch (err) {
     require('fs').unlink(req.file.path, () => {});
     if (!err.code) throw err;
-    flash(req, 'error', err.code === '23514' ? `Check the dates (${err.constraint}).` : err.message);
+    flash(req, 'error', friendlyDbError(err));
   }
   res.redirect(back);
 }));
@@ -250,8 +251,8 @@ router.post('/students', COUNSELOR_OR_ADMIN, action(async (req) => {
 }, 'Student profile created.'));
 
 router.get('/students/:id', anyStaff, wrap(async (req, res) => {
-  const id = Number(req.params.id);
-  const s = await db.one('SELECT * FROM student WHERE student_id = $1', [id]);
+  const id = toId(req.params.id);
+  const s = id && await db.one('SELECT * FROM student WHERE student_id = $1', [id]);
   if (!s) return res.status(404).render('error', { title: 'Not found', message: 'Student not found.' });
   const [docs, apps, intakes, counselors] = await Promise.all([
     db.many(`SELECT d.*, d.expiry_date - CURRENT_DATE AS days_left,
@@ -273,7 +274,7 @@ router.get('/students/:id', anyStaff, wrap(async (req, res) => {
 }));
 
 router.get('/students/:id/edit', COUNSELOR_OR_ADMIN, wrap(async (req, res) => {
-  const s = await db.one('SELECT * FROM student WHERE student_id = $1', [req.params.id]);
+  const s = toId(req.params.id) && await db.one('SELECT * FROM student WHERE student_id = $1', [toId(req.params.id)]);
   if (!s) return res.status(404).render('error', { title: 'Not found', message: 'Student not found.' });
   res.render('staff/student-form', { title: 'Edit student', s, isNew: false });
 }));

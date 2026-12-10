@@ -28,7 +28,7 @@
     <% } %>
   </nav>
   <div class="who">
-    <span><%= user.name %><small><%= user.role %></small></span>
+    <a class="who-name" href="/account/password" title="Change password"><%= user.name %><small><%= user.role %></small></a>
     <form method="post" action="/logout"><button class="btn ghost small">Sign out</button></form>
   </div>
 </header>

@@ -21,7 +21,7 @@ triggers, so they hold no matter which client writes the data.
 | `sql/06_rule_tests.sql` | 36 automated tests that try to break each business rule (run inside a rolled-back transaction) |
 | `sql/07_procedures.sql` | 12 stored procedures for the admission workflow (`sp_create_application`, `sp_change_status`, `sp_record_deposit`, ...) |
 | `sql/07_procedure_tests.sql` | 34 tests for the stored procedures |
-| `sql/database_full.sql` | Everything (schema, triggers, views, procedures, demo data) in one script for `psql -f` or pgAdmin |
+| `sql/database_full.sql` | Everything (schema, triggers, views, procedures, demo data) in one script for `psql -f` or pgAdmin. Generated: edit the numbered files, then run `npm run db:bundle` (`db:setup` also regenerates it) |
 | `src/`, `views/`, `public/` | Node.js + Express + EJS web app (raw SQL with `pg`, no ORM) |
 | `scripts/setup-db.js` | Creates the database, loads files 01–04 and 07, and runs both test files |
 
@@ -34,8 +34,8 @@ triggers, so they hold no matter which client writes the data.
 | **BR3** Fixed status order | `fn_is_valid_transition()` lists every allowed move; the update trigger rejects anything else (no skipping, terminal states are final) |
 | **BR4** Handoff | Only the owning counselor (or admin) can hand a Draft over, and must assign an active processing officer. After handoff only the assigned officer or an admin can change the status |
 | **BR5** Document checks | Submission needs every required document attached and verified; Submitted / Visa Filed are blocked if any attached document is expired; expired documents cannot be verified; `v_expiring_documents` flags documents expiring within 30 days |
-| **BR6** Offer conditions | Conditions can only be added/resolved while the application is a Conditional Offer; all must be Met or Waived before Unconditional Offer |
-| **BR7** Finances | Deposits only from Unconditional Offer onward and only by an admin; commission only at Enrolled (set to Pending automatically for partner universities) |
+| **BR6** Offer conditions | Conditions can only be added/resolved while the application is a Conditional Offer, with a deadline that has not passed; all must be Met or Waived before Unconditional Offer |
+| **BR7** Finances | Deposits only from Unconditional Offer onward, only by an admin, never dated in the future; commission only at Enrolled (set to Pending automatically for partner universities) |
 | **BR8** History | An AFTER trigger writes every status change (who, when, optional remark) to `application_status_history`, which is append-only |
 
 ## Running it
@@ -48,13 +48,15 @@ Requirements: PostgreSQL (tested on 18) and Node.js 18+.
    npm install
    npm run db:setup
    ```
-   Expected output ends with `70 passed, 0 failed`. Re-running `db:setup` resets everything to the demo data.
+   Expected output ends with `73 passed, 0 failed`. Re-running `db:setup` resets everything to the demo data.
 3. Start the app and open http://localhost:3000
    ```
    npm start
    ```
 
 ## Demo accounts (password `password123`)
+
+Anyone can change their own password by clicking their name in the top bar.
 
 | Role | Email |
 |---|---|

@@ -30,7 +30,10 @@ async function runFile(client, file) {
 }
 
 async function main() {
-  if (!testsOnly) await ensureDatabase();
+  if (!testsOnly) {
+    require('./bundle-sql');
+    await ensureDatabase();
+  }
   const client = new Client({ database: DB_NAME });
   await client.connect();
 
